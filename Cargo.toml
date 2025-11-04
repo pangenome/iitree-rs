@@ -1,0 +1,23 @@
+[package]
+name = "iitree-rs"
+version = "0.1.0"
+edition = "2021"
+authors = ["Erik Garrison <erik.garrison@gmail.com>"]
+description = "Implicit augmented interval tree (IAITree/cgranges) with memory-mapped disk storage"
+license = "MIT"
+repository = "https://github.com/pangenome/iitree-rs"
+keywords = ["interval-tree", "bioinformatics", "genomics", "data-structures"]
+categories = ["data-structures", "science"]
+
+[dependencies]
+memmap2 = "0.9"      # Memory-mapped file I/O
+rayon = "1.10"       # Parallel sorting
+crossbeam = "0.8"    # Lock-free queues for writer
+serde = { version = "1.0", features = ["derive"], optional = true }
+
+[dev-dependencies]
+rand = "0.8"         # For tests
+
+[features]
+default = []
+serde = ["dep:serde"]
