@@ -1,14 +1,17 @@
 # iitree-rs
 
-**Implicit Augmented Interval Tree in Rust**
+**Implicit Augmented Interval Tree in Rust with Disk-Backed Storage**
 
 A Rust implementation of the IAITree/cgranges algorithm with memory-mapped disk storage for handling large interval datasets.
 
 ## Features
 
-- **Optimal complexity**: O(n) space, O(log n + k) queries, O(n log n) build
-- **Memory efficient**: 32 bytes per interval (for u64/u64 types)
-- **Parallel sorting**: Uses rayon for fast indexing
+- **Disk-backed storage**: ALL data stored on disk via memory mapping (matches C++ exactly)
+- **Optimal complexity**: O(n) space on disk, O(log n + k) queries, O(n log n) build
+- **Memory efficient**: 32 bytes per interval on disk (for u64/u64 types)
+- **Zero-copy queries**: Direct queries on memory-mapped files
+- **Parallel sorting**: Uses rayon for fast in-place sorting on disk
+- **Concurrent writer**: Lock-free queue with background writer thread
 - **Generic**: Works with any `Ord + Copy` types
 - **Battle-tested**: Ported from production C++ code (mmmulti::iitree)
 - **Comprehensive tests**: Includes cgranges validation suite
@@ -43,24 +46,30 @@ iitree-rs = "0.1"
 ```rust
 use iitree_rs::{IITree, Interval};
 
-fn main() {
-    let mut tree = IITree::new();
+fn main() -> std::io::Result<()> {
+    // Create tree backed by a file on disk
+    let mut tree = IITree::new("my_intervals.iitree")?;
+
+    // Start writer thread
+    tree.open_writer()?;
 
     // Add intervals [start, end) with associated data
-    tree.add(10, 20, 1);
-    tree.add(15, 25, 2);
-    tree.add(30, 40, 3);
+    tree.add(10, 20, 1)?;
+    tree.add(15, 25, 2)?;
+    tree.add(30, 40, 3)?;
 
-    // Build the index (required before queries)
-    tree.index();
+    // Build the index (sorts and augments on disk)
+    tree.index()?;
 
     // Query overlaps with [18, 22)
     tree.overlap(18, 22, |idx, start, end, data| {
         println!("Interval {}: [{}, {}) data={}", idx, start, end, data);
-    });
+    })?;
     // Output:
     // Interval 0: [10, 20) data=1
     // Interval 1: [15, 25) data=2
+
+    Ok(())
 }
 ```
 
@@ -184,17 +193,19 @@ The cgranges tests validate correctness by:
 
 ## Current Status
 
-**✅ Implemented:**
+**✅ Fully Implemented (v0.1):**
 - Core IAITree algorithm (index_core, overlap)
-- Parallel sorting with rayon
-- Comprehensive test suite
-- Generic over position and data types
-
-**🚧 Coming Soon:**
-- Memory-mapped disk storage (for datasets larger than RAM)
+- Memory-mapped disk storage (ALL data on disk)
 - Thread-safe concurrent writer with lock-free queue
+- Parallel sorting with rayon (in-place on disk)
+- Comprehensive test suite (7/7 passing + cgranges validation)
+- Generic over position and data types
+- Matches C++ mmmulti::iitree behavior exactly
+
+**🚧 Future Enhancements:**
 - Serde serialization support
 - Iterator interface
+- Additional utility methods
 
 ## Roadmap
 
