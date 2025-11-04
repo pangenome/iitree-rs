@@ -86,6 +86,7 @@ name = "iitree-rs"
 version = "0.1.0"
 dependencies = [
  "crossbeam",
+ "libc",
  "memmap2",
  "rand",
  "rayon",

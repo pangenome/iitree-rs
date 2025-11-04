@@ -13,6 +13,7 @@ categories = ["data-structures", "science"]
 memmap2 = "0.9"      # Memory-mapped file I/O
 rayon = "1.10"       # Parallel sorting
 crossbeam = "0.8"    # Lock-free queues for writer
+libc = "0.2"         # For madvise syscall
 serde = { version = "1.0", features = ["derive"], optional = true }
 
 [dev-dependencies]
