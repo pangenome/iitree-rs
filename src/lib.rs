@@ -391,4 +391,83 @@ mod tests {
         // Don't call index()
         tree.overlap(15, 25, |_, _, _, _| {});
     }
+
+    /// Comprehensive cgranges test ported from mmmulti/src/main.cpp lines 224-256
+    ///
+    /// This test:
+    /// 1. Creates many random intervals [q, q+100] with random data
+    /// 2. Indexes the tree
+    /// 3. For every position n, queries [n, n+1]
+    /// 4. Validates that every returned interval actually contains position n
+    #[test]
+    fn test_cgranges_comprehensive() {
+        use rand::{Rng, SeedableRng};
+        use rand::rngs::StdRng;
+
+        let mut rng = StdRng::seed_from_u64(42); // Fixed seed for reproducibility
+        let max_value = 10000u64;
+        let test_size = 10000u64;
+
+        let mut tree = IITree::new();
+
+        // Add random intervals
+        for _ in 0..test_size {
+            let q = rng.gen_range(0..max_value);
+            let r = std::cmp::min(q + 100, max_value);
+            let data = rng.gen_range(0..max_value);
+            tree.add(q, r, data);
+        }
+
+        tree.index();
+
+        // Query every position and validate results
+        for n in 0..max_value {
+            tree.overlap(n, n + 1, |_idx, start, end, _data| {
+                // Every returned interval must actually contain position n
+                assert!(
+                    start <= n && n < end,
+                    "Tree broken at {}: interval [{}, {}) doesn't contain {}",
+                    n,
+                    start,
+                    end,
+                    n
+                );
+            });
+        }
+    }
+
+    /// Smaller version of cgranges test for quick validation
+    #[test]
+    fn test_cgranges_small() {
+        use rand::{Rng, SeedableRng};
+        use rand::rngs::StdRng;
+
+        let mut rng = StdRng::seed_from_u64(123);
+        let max_value = 1000u64;
+        let test_size = 1000u64;
+
+        let mut tree = IITree::new();
+
+        for _ in 0..test_size {
+            let q = rng.gen_range(0..max_value);
+            let r = std::cmp::min(q + 50, max_value);
+            let data = rng.gen_range(0..max_value);
+            tree.add(q, r, data);
+        }
+
+        tree.index();
+
+        for n in 0..max_value {
+            tree.overlap(n, n + 1, |_idx, start, end, _data| {
+                assert!(
+                    start <= n && n < end,
+                    "Tree broken at {}: interval [{}, {}) doesn't contain {}",
+                    n,
+                    start,
+                    end,
+                    n
+                );
+            });
+        }
+    }
 }
